@@ -1,1 +1,141 @@
 @import "tailwindcss";
+
+@theme {
+  --color-tertiary-container: #179bdd;
+  --color-surface: #f8f9fa;
+  --color-on-tertiary-container: #002e47;
+  --color-secondary-container: #fcd400;
+  --color-on-secondary: #ffffff;
+  --color-surface-bright: #f8f9fa;
+  --color-on-error: #ffffff;
+  --color-surface-variant: #e1e3e4;
+  --color-on-primary-fixed-variant: #8e0048;
+  --color-surface-container: #edeeef;
+  --color-on-surface-variant: #594047;
+  --color-on-tertiary: #ffffff;
+  --color-secondary-fixed: #ffe16d;
+  --color-on-secondary-container: #6e5c00;
+  --color-secondary-fixed-dim: #e9c400;
+  --color-on-primary-container: #5b002c;
+  --color-on-primary-fixed: #3f001c;
+  --color-tertiary: #006492;
+  --color-primary-container: #ff4d94;
+  --color-surface-container-lowest: #ffffff;
+  --color-inverse-primary: #ffb1c7;
+  --color-error-container: #ffdad6;
+  --color-error: #ba1a1a;
+  --color-surface-container-highest: #e1e3e4;
+  --color-on-tertiary-fixed-variant: #004b6f;
+  --color-on-primary: #ffffff;
+  --color-on-secondary-fixed-variant: #544600;
+  --color-on-tertiary-fixed: #001e2f;
+  --color-secondary: #705d00;
+  --color-background: #f8f9fa;
+  --color-surface-dim: #d9dadb;
+  --color-inverse-surface: #2e3132;
+  --color-inverse-on-surface: #f0f1f2;
+  --color-tertiary-fixed: #cae6ff;
+  --color-primary-fixed-dim: #ffb1c7;
+  --color-outline: #8c7077;
+  --color-surface-tint: #b90760;
+  --color-on-background: #191c1d;
+  --color-on-error-container: #93000a;
+  --color-primary: #b90760;
+  --color-surface-container-high: #e7e8e9;
+  --color-on-surface: #191c1d;
+  --color-on-secondary-fixed: #221b00;
+  --color-tertiary-fixed-dim: #8bceff;
+  --color-surface-container-low: #f3f4f5;
+  --color-primary-fixed: #ffd9e2;
+
+  --spacing-gutter: 24px;
+  --spacing-unit: 8px;
+  --spacing-stack-sm: 8px;
+  --spacing-stack-md: 16px;
+  --spacing-container-padding-mobile: 24px;
+  --spacing-stack-lg: 32px;
+  --spacing-container-padding-desktop: 80px;
+
+  --font-display-lg: Quicksand;
+  --font-display-lg-mobile: Quicksand;
+  --font-headline-lg: Quicksand;
+  --font-headline-md: Quicksand;
+  --font-label-md: Quicksand;
+  --font-label-sm: Quicksand;
+  --font-body-md: Quicksand;
+  --font-body-lg: Quicksand;
+
+  --text-headline-lg: 32px;
+  --text-headline-lg--line-height: 1.2;
+  --text-display-lg-mobile: 36px;
+  --text-display-lg-mobile--line-height: 1.2;
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 1.3;
+  --text-label-md: 14px;
+  --text-label-md--line-height: 1.0;
+  --text-label-md--letter-spacing: 0.05em;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 1.0;
+  --text-body-md: 16px;
+  --text-body-md--line-height: 1.5;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 1.6;
+  --text-display-lg: 48px;
+  --text-display-lg--line-height: 1.1;
+  --text-display-lg--letter-spacing: -0.02em;
+}
+
+@layer base {
+  body {
+    font-family: 'Quicksand', sans-serif;
+    background: radial-gradient(circle at center, var(--color-primary-fixed), var(--color-surface));
+    overflow-x: hidden;
+  }
+}
+
+.gift-box-anim {
+    animation: float 6s ease-in-out infinite, gentle-bounce 3s ease-in-out infinite;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0px) rotate(0deg); }
+    50% { transform: translateY(-15px) rotate(2deg); }
+}
+
+@keyframes gentle-bounce {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.02); }
+}
+
+.particle {
+    position: absolute;
+    border-radius: 50%;
+    background: var(--color-primary-container);
+    opacity: 0.4;
+    pointer-events: none;
+    animation: rise 10s infinite linear;
+}
+
+@keyframes rise {
+    0% { transform: translateY(100vh) scale(0); opacity: 0; }
+    50% { opacity: 0.6; }
+    100% { transform: translateY(-20vh) scale(1.5); opacity: 0; }
+}
+
+.glow-effect {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 300px;
+    height: 300px;
+    background: radial-gradient(circle, var(--color-primary-fixed-dim) 0%, transparent 70%);
+    z-index: -1;
+    animation: pulse-glow 4s infinite alternate;
+    filter: blur(40px);
+}
+
+@keyframes pulse-glow {
+    0% { opacity: 0.5; transform: translate(-50%, -50%) scale(0.8); }
+    100% { opacity: 0.8; transform: translate(-50%, -50%) scale(1.2); }
+}

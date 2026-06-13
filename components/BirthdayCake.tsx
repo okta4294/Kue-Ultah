@@ -1,348 +1,422 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-
-// Confetti particle component
-function Confetti() {
-  const colors = [
-    "bg-pink-400", "bg-rose-400", "bg-yellow-300", "bg-purple-400",
-    "bg-blue-300", "bg-green-300", "bg-orange-300", "bg-red-400",
-  ];
-  const particles = Array.from({ length: 40 }, (_, i) => ({
-    id: i,
-    color: colors[i % colors.length],
-    left: `${Math.random() * 100}%`,
-    delay: Math.random() * 2,
-    duration: 2 + Math.random() * 2,
-    size: 6 + Math.random() * 8,
-    rotation: Math.random() * 360,
-  }));
-
-  return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden z-[100]">
-      {particles.map((p) => (
-        <motion.div
-          key={p.id}
-          className={`absolute rounded-sm ${p.color}`}
-          style={{
-            left: p.left,
-            width: p.size,
-            height: p.size * 0.6,
-            top: -20,
-          }}
-          initial={{ y: -20, opacity: 1, rotate: 0 }}
-          animate={{
-            y: ["-20px", "110vh"],
-            opacity: [1, 1, 0],
-            rotate: [0, p.rotation + 720],
-            x: [0, (Math.random() - 0.5) * 200],
-          }}
-          transition={{
-            duration: p.duration,
-            delay: 2.8 + p.delay,
-            ease: "easeIn",
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
-// Candle with flame
-function Candle({ delay, x }: { delay: number; x: number }) {
-  const dropAnimation = {
-    initial: { y: -400, opacity: 0 },
-    animate: { y: 0, opacity: 1 },
-    transition: { type: "spring" as const, stiffness: 100, damping: 12, delay },
-  };
-
-  return (
-    <div className="flex flex-col items-center z-50" style={{ transform: `translateX(${x}px)` }}>
-      {/* Flame glow */}
-      <motion.div
-        initial={{ scale: 0, opacity: 0 }}
-        animate={{ scale: 1, opacity: 0.5 }}
-        transition={{ delay: delay + 0.6, duration: 0.5 }}
-        className="absolute w-8 h-8 bg-yellow-300/40 rounded-full blur-md -mt-3"
-      />
-      {/* Flame outer */}
-      <motion.div
-        initial={{ scale: 0, opacity: 0 }}
-        animate={{ scale: [1, 1.15, 0.95, 1.1, 1], opacity: 1 }}
-        transition={{
-          delay: delay + 0.6,
-          duration: 0.5,
-          scale: { delay: delay + 1.1, duration: 1.5, repeat: Infinity, ease: "easeInOut" },
-        }}
-        className="w-3.5 h-5 bg-gradient-to-t from-orange-500 via-yellow-400 to-yellow-200 rounded-full rounded-t-[70%] shadow-[0_0_12px_#fbbf24,0_0_24px_#f97316] mb-0.5"
-      />
-      {/* Candle body */}
-      <motion.div
-        {...dropAnimation}
-        className="w-3 h-10 rounded-sm overflow-hidden relative"
-      >
-        {/* Striped candle */}
-        <div className="absolute inset-0 bg-gradient-to-b from-white via-pink-100 to-white" />
-        <div className="absolute inset-0" style={{
-          backgroundImage: "repeating-linear-gradient(0deg, transparent, transparent 4px, rgba(236,72,153,0.4) 4px, rgba(236,72,153,0.4) 6px)",
-        }} />
-      </motion.div>
-    </div>
-  );
-}
-
-// Cream drip decoration
-function CreamDrip({ left, height, delay }: { left: string; height: number; delay: number }) {
-  return (
-    <motion.div
-      className="absolute bg-gradient-to-b from-pink-100 to-white rounded-b-full"
-      style={{ left, width: "12px", top: "-4px" }}
-      initial={{ height: 0, opacity: 0 }}
-      animate={{ height, opacity: 1 }}
-      transition={{ delay, duration: 0.6, ease: "easeOut" }}
-    />
-  );
-}
-
-// Star decoration
-function StarDecoration({ left, top, delay }: { left: string; top: string; delay: number }) {
-  return (
-    <motion.div
-      className="absolute text-yellow-300 text-xs"
-      style={{ left, top }}
-      initial={{ scale: 0, opacity: 0 }}
-      animate={{ scale: [0, 1.2, 1], opacity: 1 }}
-      transition={{ delay, duration: 0.4 }}
-    >
-      ★
-    </motion.div>
-  );
-}
+import * as THREE from "three";
 
 export default function BirthdayCake() {
-  const [key, setKey] = useState(0);
-  const [showConfetti, setShowConfetti] = useState(true);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [animationKey, setAnimationKey] = useState(0);
 
-  const replayAnimation = () => {
-    setShowConfetti(false);
-    setKey((prev) => prev + 1);
-    setTimeout(() => setShowConfetti(true), 50);
+  // Audio Control
+  const toggleMusic = () => {
+    if (audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.pause();
+      } else {
+        audioRef.current.volume = 0.5;
+        audioRef.current.play();
+      }
+      setIsPlaying(!isPlaying);
+    }
   };
 
-  const dropAnimation = {
-    initial: { y: -500, opacity: 0 },
-    animate: { y: 0, opacity: 1 },
-    transition: { type: "spring" as const, stiffness: 100, damping: 12 },
-  };
+  // Audio Loop Logic (1:04 to 1:39)
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    // Attempt autoplay
+    audio.volume = 0.5;
+    audio.play().then(() => {
+      setIsPlaying(true);
+    }).catch((err) => {
+      console.warn("Autoplay blocked by browser:", err);
+      setIsPlaying(false);
+    });
+
+    const handleTimeUpdate = () => {
+      // 1:39 is 99 seconds
+      if (audio.currentTime >= 99) {
+        audio.currentTime = 64; // 1:04 is 64 seconds
+      }
+    };
+
+    const handlePlay = () => {
+      if (audio.currentTime < 64 || audio.currentTime >= 99) {
+        audio.currentTime = 64;
+      }
+    };
+
+    audio.addEventListener("timeupdate", handleTimeUpdate);
+    audio.addEventListener("play", handlePlay);
+
+    return () => {
+      audio.removeEventListener("timeupdate", handleTimeUpdate);
+      audio.removeEventListener("play", handlePlay);
+    };
+  }, []);
+
+  // Three.js Cake Animation
+  useEffect(() => {
+    if (!containerRef.current) return;
+
+    // Clear previous canvas if any
+    containerRef.current.innerHTML = "";
+
+    const width = containerRef.current.clientWidth;
+    const height = containerRef.current.clientHeight;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, width / height, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+    
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(window.devicePixelRatio);
+    containerRef.current.appendChild(renderer.domElement);
+
+    // Lights
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+    scene.add(ambientLight);
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+    directionalLight.position.set(5, 10, 7);
+    scene.add(directionalLight);
+
+    // Colors from Festive Joy
+    const pink = 0xff4d94;
+    const lightPink = 0xff85b3;
+    const cream = 0xfff5f8;
+
+    const cakeGroup = new THREE.Group();
+    scene.add(cakeGroup);
+
+    function createLayer(radius: number, layerHeight: number, finalY: number, color: number) {
+      const geometry = new THREE.CylinderGeometry(radius, radius, layerHeight, 64);
+      const material = new THREE.MeshPhongMaterial({
+        color: color,
+        shininess: 100,
+      });
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.y = 20; // Start high for falling animation
+      return { mesh, finalY };
+    }
+
+    const layers = [
+      createLayer(2.5, 1.5, 0, pink),       // Bottom
+      createLayer(2, 1.2, 1.35, lightPink), // Middle
+      createLayer(1.5, 1, 2.45, cream),      // Top
+    ];
+
+    layers.forEach((l) => cakeGroup.add(l.mesh));
+
+    // Candles
+    function createCandle(x: number, z: number, finalY: number) {
+      const candleGroup = new THREE.Group();
+      const candleGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.6, 16);
+      const candleMat = new THREE.MeshPhongMaterial({ color: 0xffffff });
+      const candle = new THREE.Mesh(candleGeo, candleMat);
+
+      const flameGeo = new THREE.SphereGeometry(0.12, 16, 16);
+      flameGeo.scale(0.6, 1.5, 0.6);
+      const flameMat = new THREE.MeshBasicMaterial({ color: 0xffaa00 });
+      const flame = new THREE.Mesh(flameGeo, flameMat);
+      flame.position.y = 0.45;
+
+      candleGroup.add(candle, flame);
+      candleGroup.position.set(x, 20, z); // Start high
+
+      return { group: candleGroup, flame, finalY };
+    }
+
+    const candles = [
+      createCandle(0.6, 0.6, 3.2),
+      createCandle(-0.6, -0.6, 3.2),
+      createCandle(0.6, -0.6, 3.2),
+      createCandle(-0.6, 0.6, 3.2),
+      createCandle(0, 0, 3.3),
+    ];
+
+    candles.forEach((c) => cakeGroup.add(c.group));
+
+    camera.position.set(0, 5, 10);
+    camera.lookAt(0, 1, 0);
+
+    let startTime = Date.now();
+    let mouseX = 0;
+    let mouseY = 0;
+
+    const handleMouseMove = (e: MouseEvent) => {
+      mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+      mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+    };
+    window.addEventListener("mousemove", handleMouseMove);
+
+    let animationFrameId: number;
+
+    function animate() {
+      animationFrameId = requestAnimationFrame(animate);
+      const elapsed = (Date.now() - startTime) / 1000;
+
+      layers.forEach((l, i) => {
+        const delay = i * 0.4;
+        const t = Math.max(0, elapsed - delay);
+        if (t > 0) {
+          const fallDuration = 1.0;
+          const progress = Math.min(1, t / fallDuration);
+          
+          if (progress < 1) {
+            l.mesh.position.y = 20 - (20 - l.finalY) * progress;
+          } else {
+            const bounceT = t - fallDuration;
+            const bounce = Math.exp(-bounceT * 3) * Math.sin(bounceT * 10) * 0.1;
+            l.mesh.position.y = l.finalY + bounce;
+          }
+        }
+      });
+
+      candles.forEach((c, i) => {
+        const delay = 1.5 + i * 0.15;
+        const t = Math.max(0, elapsed - delay);
+        if (t > 0) {
+          const fallDuration = 0.8;
+          const progress = Math.min(1, t / fallDuration);
+          if (progress < 1) {
+            c.group.position.y = 20 - (20 - c.finalY) * progress;
+          } else {
+            c.group.position.y = c.finalY + Math.sin(Date.now() * 0.005 + i) * 0.02;
+          }
+          const s = 1 + Math.sin(Date.now() * 0.01 + i) * 0.2;
+          c.flame.scale.set(s * 0.6, s * 1.5, s * 0.6);
+        }
+      });
+
+      if (elapsed > 3.5) {
+        cakeGroup.position.y = Math.sin(Date.now() * 0.002) * 0.15;
+        cakeGroup.rotation.y += (mouseX * 0.5 - cakeGroup.rotation.y) * 0.1;
+        cakeGroup.rotation.x += (mouseY * 0.2 - cakeGroup.rotation.x) * 0.1;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    const handleResize = () => {
+      if (!containerRef.current) return;
+      const w = containerRef.current.clientWidth;
+      const h = containerRef.current.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    };
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("resize", handleResize);
+      cancelAnimationFrame(animationFrameId);
+      renderer.dispose();
+      if (containerRef.current) {
+        containerRef.current.innerHTML = "";
+      }
+    };
+  }, [animationKey]);
+
+  // Confetti Animation
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    let particles: any[] = [];
+    const colors = ["#b90760", "#ff4d94", "#fcd400", "#179bdd", "#ffffff"];
+
+    const createParticles = () => {
+      for (let i = 0; i < 150; i++) {
+        particles.push({
+          x: canvas.width / 2,
+          y: canvas.height / 2 + 100,
+          r: Math.random() * 8 + 2,
+          dx: Math.random() * 10 - 5,
+          dy: Math.random() * -15 - 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          tilt: Math.floor(Math.random() * 10) - 10,
+          tiltAngleInc: Math.random() * 0.07 + 0.05,
+          tiltAngle: 0,
+        });
+      }
+    };
+
+    let animationFrameId: number;
+
+    const drawParticles = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = 0; i < particles.length; i++) {
+        let p = particles[i];
+        ctx.beginPath();
+        ctx.lineWidth = p.r;
+        ctx.strokeStyle = p.color;
+        ctx.moveTo(p.x + p.tilt + p.r, p.y);
+        ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r);
+        ctx.stroke();
+      }
+      updateParticles();
+    };
+
+    const updateParticles = () => {
+      for (let i = 0; i < particles.length; i++) {
+        let p = particles[i];
+        p.tiltAngle += p.tiltAngleInc;
+        p.y += (Math.cos(p.tiltAngle) + 1 + p.r / 2) / 2;
+        p.x += Math.sin(p.tiltAngle) * 2;
+        p.dy += 0.05; // gravity
+        p.y += p.dy;
+        p.x += p.dx;
+      }
+
+      particles = particles.filter(
+        (p) => p.y < canvas.height && p.x > 0 && p.x < canvas.width
+      );
+
+      if (particles.length > 0) {
+        animationFrameId = requestAnimationFrame(drawParticles);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    };
+
+    // Trigger on initial load and replay
+    createParticles();
+    drawParticles();
+
+    const handleResize = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, [animationKey]);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-pink-50 via-rose-50 to-pink-100 relative overflow-hidden">
+    <div className="bg-surface text-on-surface font-body-md min-h-screen flex flex-col overflow-x-hidden relative">
+      <style dangerouslySetInnerHTML={{ __html: `
+        .floating-element { animation: float 6s ease-in-out infinite; }
+        .floating-element-delayed { animation: float 8s ease-in-out infinite 2s; }
+        .floating-element-fast { animation: float 4s ease-in-out infinite 1s; }
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        .pulse-soft {
+            animation: pulse-soft 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse-soft {
+            0%, 100% { transform: scale(1); box-shadow: 0 10px 30px rgba(255, 77, 148, 0.15); }
+            50% { transform: scale(1.02); box-shadow: 0 15px 40px rgba(255, 77, 148, 0.25); }
+        }
+        .btn-celebrate {
+            background: linear-gradient(135deg, var(--color-primary-container), #ff85b3);
+            box-shadow: 0 10px 25px rgba(255, 77, 148, 0.3), inset 0 2px 5px rgba(255, 255, 255, 0.5);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .btn-celebrate:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 15px 35px rgba(255, 77, 148, 0.4), inset 0 2px 5px rgba(255, 255, 255, 0.6);
+        }
+        .btn-celebrate:active {
+            transform: translateY(2px) scale(0.98);
+            box-shadow: 0 5px 15px rgba(255, 77, 148, 0.2), inset 0 2px 5px rgba(255, 255, 255, 0.3);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+      `}} />
 
-      {/* Background floating particles */}
-      <div className="pointer-events-none absolute inset-0">
-        {[...Array(12)].map((_, i) => (
-          <motion.div
-            key={`bg-${i}`}
-            className="absolute rounded-full bg-pink-200/30"
-            style={{
-              width: 20 + i * 8,
-              height: 20 + i * 8,
-              left: `${8 + i * 8}%`,
-              top: `${15 + (i % 4) * 20}%`,
-            }}
-            animate={{ y: [0, -15, 0], opacity: [0.3, 0.5, 0.3] }}
-            transition={{ duration: 3 + i * 0.4, repeat: Infinity, ease: "easeInOut", delay: i * 0.2 }}
-          />
-        ))}
+      <canvas ref={canvasRef} className="fixed top-0 left-0 w-full h-full pointer-events-none z-[9999]" />
+
+      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div className="absolute top-[10%] left-[5%] w-32 h-32 rounded-full bg-secondary-container/20 blur-2xl floating-element"></div>
+        <div className="absolute top-[40%] right-[10%] w-48 h-48 rounded-full bg-tertiary-container/20 blur-3xl floating-element-delayed"></div>
+        <div className="absolute bottom-[20%] left-[15%] w-40 h-40 rounded-full bg-primary-container/20 blur-2xl floating-element-fast"></div>
+        
+        <svg className="absolute top-[15%] right-[20%] w-12 h-12 text-secondary-container floating-element opacity-70" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"></path>
+        </svg>
+        <svg className="absolute top-[60%] left-[10%] w-8 h-8 text-tertiary-container floating-element-delayed opacity-60" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"></path>
+        </svg>
+        <svg className="absolute bottom-[30%] right-[15%] w-16 h-16 text-primary-container floating-element-fast opacity-50" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 2C8.69 2 6 4.69 6 8C6 11.31 12 22 12 22C12 22 18 11.31 18 8C18 4.69 15.31 2 12 2ZM12 9.5C11.17 9.5 10.5 8.83 10.5 8C10.5 7.17 11.17 6.5 12 6.5C12.83 6.5 13.5 7.17 13.5 8C13.5 8.83 12.83 9.5 12 9.5Z"></path>
+        </svg>
       </div>
 
-      {/* Confetti */}
-      {showConfetti && <div key={`confetti-${key}`}><Confetti /></div>}
-
-      <div key={key} className="flex flex-col items-center relative">
-
-        {/* Title */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.5 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 3.0, duration: 0.6, type: "spring", stiffness: 150 }}
-          className="mb-8 z-50 text-center"
-        >
-          <motion.h1
-            className="text-4xl sm:text-5xl font-extrabold bg-gradient-to-r from-pink-600 via-rose-500 to-pink-600 bg-clip-text text-transparent drop-shadow-sm"
-            animate={{ scale: [1, 1.03, 1] }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-          >
-            🎉 Cie Tambah Tua 🎉
-          </motion.h1>
-          <motion.p
-            className="text-pink-400 mt-2 text-lg font-medium"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 3.4, duration: 0.5 }}
-          >
-            Semoga panjang umur & bahagia selalu ✨
-          </motion.p>
-        </motion.div>
-
-        {/* Candles */}
-        <div className="flex items-end gap-6 mb-0 z-50 relative" style={{ marginBottom: "-4px" }}>
-          <Candle delay={2.2} x={0} />
-          <Candle delay={2.0} x={0} />
-          <Candle delay={2.4} x={0} />
-        </div>
-
-        {/* === CAKE LAYERS === */}
-
-        {/* Top Layer */}
-        <motion.div
-          {...dropAnimation}
-          transition={{ ...dropAnimation.transition, delay: 1.4 }}
-          className="relative z-30"
-        >
-          <div className="w-40 h-20 bg-gradient-to-b from-pink-300 to-pink-400 rounded-xl shadow-lg relative overflow-visible">
-            {/* Top frosting */}
-            <div className="absolute top-0 left-0 right-0 h-5 bg-gradient-to-b from-pink-200 to-pink-300 rounded-t-xl" />
-            {/* Cream drips */}
-            <CreamDrip left="15%" height={14} delay={2.6} />
-            <CreamDrip left="35%" height={20} delay={2.7} />
-            <CreamDrip left="60%" height={12} delay={2.8} />
-            <CreamDrip left="80%" height={18} delay={2.9} />
-            {/* Dot decorations */}
-            <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-3">
-              {["bg-yellow-300", "bg-red-300", "bg-yellow-300", "bg-red-300", "bg-yellow-300"].map((color, i) => (
-                <motion.div
-                  key={i}
-                  className={`w-2 h-2 rounded-full ${color}`}
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ delay: 2.6 + i * 0.1 }}
-                />
-              ))}
-            </div>
-            {/* Star decorations */}
-            <StarDecoration left="5%" top="30%" delay={2.8} />
-            <StarDecoration left="85%" top="35%" delay={2.9} />
-          </div>
-        </motion.div>
-
-        {/* Middle Layer */}
-        <motion.div
-          {...dropAnimation}
-          transition={{ ...dropAnimation.transition, delay: 0.8 }}
-          className="relative z-20 -mt-1"
-        >
-          <div className="w-56 h-22 bg-gradient-to-b from-rose-400 to-rose-500 rounded-xl shadow-lg relative">
-            {/* Top frosting */}
-            <div className="absolute top-0 left-0 right-0 h-5 bg-gradient-to-b from-rose-300 to-rose-400 rounded-t-xl" />
-            {/* Cream drips */}
-            <CreamDrip left="10%" height={16} delay={2.0} />
-            <CreamDrip left="25%" height={22} delay={2.1} />
-            <CreamDrip left="45%" height={14} delay={2.2} />
-            <CreamDrip left="65%" height={20} delay={2.3} />
-            <CreamDrip left="85%" height={16} delay={2.4} />
-            {/* Zigzag cream line */}
-            <div className="absolute bottom-4 left-3 right-3 flex justify-center gap-1.5">
-              {Array.from({ length: 9 }, (_, i) => (
-                <motion.div
-                  key={i}
-                  className="w-3 h-3 bg-pink-200/70 rounded-full"
-                  style={{ marginTop: i % 2 === 0 ? 0 : 6 }}
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ delay: 2.2 + i * 0.05 }}
-                />
-              ))}
-            </div>
-            <StarDecoration left="3%" top="25%" delay={2.3} />
-            <StarDecoration left="90%" top="30%" delay={2.4} />
-          </div>
-        </motion.div>
-
-        {/* Bottom Layer */}
-        <motion.div
-          {...dropAnimation}
-          transition={{ ...dropAnimation.transition, delay: 0.2 }}
-          className="relative z-10 -mt-1"
-        >
-          <div className="w-80 h-24 bg-gradient-to-b from-pink-500 to-pink-600 rounded-xl shadow-lg relative">
-            {/* Top frosting */}
-            <div className="absolute top-0 left-0 right-0 h-5 bg-gradient-to-b from-pink-400 to-pink-500 rounded-t-xl" />
-            {/* Cream drips */}
-            <CreamDrip left="8%" height={18} delay={1.4} />
-            <CreamDrip left="20%" height={24} delay={1.5} />
-            <CreamDrip left="35%" height={14} delay={1.6} />
-            <CreamDrip left="50%" height={20} delay={1.7} />
-            <CreamDrip left="65%" height={16} delay={1.8} />
-            <CreamDrip left="80%" height={22} delay={1.9} />
-            <CreamDrip left="92%" height={14} delay={2.0} />
-            {/* Cherry decorations */}
-            <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-5">
-              {Array.from({ length: 6 }, (_, i) => (
-                <motion.div
-                  key={i}
-                  className="w-3 h-3 rounded-full bg-red-400 shadow-sm border border-red-500"
-                  initial={{ scale: 0 }}
-                  animate={{ scale: 1 }}
-                  transition={{ delay: 1.8 + i * 0.1, type: "spring", stiffness: 300 }}
-                />
-              ))}
-            </div>
-            <StarDecoration left="2%" top="25%" delay={1.7} />
-            <StarDecoration left="93%" top="20%" delay={1.8} />
-            <StarDecoration left="48%" top="50%" delay={1.9} />
-          </div>
-        </motion.div>
-
-        {/* Plate */}
-        <motion.div
-          initial={{ opacity: 0, scaleX: 0.5 }}
-          animate={{ opacity: 1, scaleX: 1 }}
-          transition={{ duration: 0.8 }}
-          className="z-0 -mt-3 relative"
-        >
-          <div className="w-96 h-6 bg-gradient-to-b from-gray-200 to-gray-300 rounded-full shadow-xl border-b-4 border-gray-400" />
-          {/* Plate shine */}
-          <div className="absolute top-1 left-12 right-12 h-1.5 bg-white/30 rounded-full" />
-        </motion.div>
-
-        {/* Table shadow */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.15 }}
-          transition={{ delay: 0.5, duration: 1 }}
-          className="w-[500px] h-4 bg-black rounded-full blur-md -mt-1"
-        />
-      </div>
-
-      {/* Buttons */}
-      <motion.div
-        className="flex flex-col sm:flex-row gap-4 mt-12 z-50"
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 3.2, duration: 0.6 }}
+      <button
+        onClick={toggleMusic}
+        className={`fixed bottom-8 right-8 w-14 h-14 rounded-full shadow-lg flex items-center justify-center text-primary z-50 transition-colors group ${
+          isPlaying ? "bg-primary-container" : "bg-surface-container"
+        }`}
       >
-        <button
-          id="btn-replay"
-          onClick={replayAnimation}
-          className="cursor-pointer px-8 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white rounded-full font-bold shadow-lg shadow-pink-300/40 hover:shadow-xl hover:shadow-pink-400/50 hover:scale-105 active:scale-95 transition-all duration-200"
-        >
-          🔄 Ulangi Animasi
-        </button>
+        <span className="material-symbols-outlined transition-transform group-hover:scale-110">
+          {isPlaying ? "volume_up" : "volume_off"}
+        </span>
+      </button>
 
-        <Link href="/">
-          <motion.button
-            id="btn-kembali"
-            className="cursor-pointer px-8 py-3 bg-white/80 backdrop-blur-sm text-pink-600 rounded-full font-bold shadow-lg border-2 border-pink-200 hover:bg-pink-50 hover:border-pink-300 hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-200"
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-          >
-            ← Kembali
-          </motion.button>
-        </Link>
-      </motion.div>
+      <audio ref={audioRef}>
+        <source src="/namida-surprise.mp3" type="audio/mpeg" />
+      </audio>
+
+      <main className="flex-grow flex flex-col items-center justify-center px-4 md:px-8 py-8 pb-24 z-10 relative min-h-screen">
+        <div className="max-w-4xl w-full flex flex-col items-center gap-8 text-center">
+          
+          <div className="space-y-2 animate-[float_6s_ease-in-out_infinite]">
+            <span className="inline-block bg-secondary-container text-on-secondary-container font-label-sm text-xs px-2 py-1 rounded-full mb-2">Momen Spesial</span>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl text-primary tracking-tight font-black drop-shadow-sm font-bold">
+              Selamat Ulang Tahun!
+            </h1>
+            <p className="text-lg md:text-xl text-on-surface-variant max-w-xl mx-auto font-medium mt-4">
+              Ciee tambah tua hiya hiya hiya
+            </p>
+          </div>
+
+          <div className="glass-card w-full max-w-2xl rounded-[3rem] p-4 md:p-6 shadow-[0_20px_50px_rgba(255,77,148,0.15)] relative overflow-hidden pulse-soft">
+            <div className="absolute inset-0 bg-gradient-to-br from-primary-fixed/30 to-secondary-fixed/20 z-0"></div>
+            <div className="relative z-10 w-full aspect-[4/3] rounded-[2.5rem] overflow-hidden bg-surface-container-lowest shadow-inner flex items-center justify-center">
+              <div ref={containerRef} className="w-full h-full border-0 absolute inset-0 pointer-events-auto"></div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap justify-center gap-4 w-full">
+            <button 
+              className="btn-celebrate text-xl text-on-primary px-8 py-4 rounded-full flex items-center gap-2 group font-bold"
+              onClick={() => setAnimationKey(k => k + 1)}
+            >
+              <span>Ulangi Animasi</span>
+              <span className="material-symbols-outlined group-hover:-rotate-180 transition-transform duration-500">replay</span>
+            </button>
+            <Link href="/">
+              <button className="bg-surface-container-high text-on-surface hover:bg-surface-container-highest text-xl px-8 py-4 rounded-full flex items-center gap-2 group transition-all font-bold shadow-sm">
+                <span className="material-symbols-outlined group-hover:-translate-x-1 transition-transform duration-300">arrow_back</span>
+                <span>Kembali</span>
+              </button>
+            </Link>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

@@ -1,119 +1,127 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
+import Head from "next/head";
 
 export default function Home() {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    
+    // Clear previous particles if any
+    containerRef.current.innerHTML = '';
+    
+    // Generate ambient particles
+    for (let i = 0; i < 20; i++) {
+      const particle = document.createElement("div");
+      particle.classList.add("particle");
+
+      const size = Math.random() * 15 + 5;
+      const left = Math.random() * 100;
+      const duration = Math.random() * 10 + 10;
+      const delay = Math.random() * 10;
+
+      particle.style.width = `${size}px`;
+      particle.style.height = `${size}px`;
+      particle.style.left = `${left}%`;
+      particle.style.animationDuration = `${duration}s`;
+      particle.style.animationDelay = `${delay}s`;
+
+      containerRef.current.appendChild(particle);
+    }
+  }, []);
+
+  const triggerConfetti = () => {
+    const colors = ["#ff4d94", "#fcd400", "#179bdd", "#ffffff"];
+    for (let i = 0; i < 30; i++) {
+      const conf = document.createElement("div");
+      conf.style.position = "fixed";
+      conf.style.width = "10px";
+      conf.style.height = "10px";
+      conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+      conf.style.left = "50%";
+      conf.style.top = "50%";
+      conf.style.borderRadius = Math.random() > 0.5 ? "50%" : "0";
+      conf.style.zIndex = "100";
+      conf.style.pointerEvents = "none";
+
+      const angle = Math.random() * Math.PI * 2;
+      const velocity = 10 + Math.random() * 20;
+      const tx = Math.cos(angle) * velocity * 20;
+      const ty = Math.sin(angle) * velocity * 20 - 50;
+
+      conf.animate(
+        [
+          { transform: "translate(-50%, -50%) scale(1) rotate(0deg)", opacity: 1 },
+          {
+            transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(0) rotate(${Math.random() * 360}deg)`,
+            opacity: 0,
+          },
+        ],
+        {
+          duration: 1000 + Math.random() * 1000,
+          easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+        }
+      ).onfinish = () => conf.remove();
+
+      document.body.appendChild(conf);
+    }
+  };
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-pink-100 via-pink-50 to-rose-100 px-4">
-      {/* Decorative floating circles */}
-      <motion.div
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 1 }}
-      >
-        {[...Array(6)].map((_, i) => (
-          <motion.div
-            key={i}
-            className="absolute rounded-full bg-pink-200/40"
-            style={{
-              width: `${60 + i * 30}px`,
-              height: `${60 + i * 30}px`,
-              left: `${10 + i * 15}%`,
-              top: `${20 + (i % 3) * 25}%`,
-            }}
-            animate={{
-              y: [0, -20, 0],
-              scale: [1, 1.05, 1],
-            }}
-            transition={{
-              duration: 3 + i * 0.5,
-              repeat: Infinity,
-              ease: "easeInOut",
-              delay: i * 0.3,
-            }}
-          />
-        ))}
-      </motion.div>
+    <>
+      <div className="absolute inset-0 overflow-hidden z-0" ref={containerRef} id="particles-container"></div>
+      
+      <main className="flex-grow flex flex-col items-center justify-center relative z-10 px-container-padding-mobile md:px-container-padding-desktop min-h-screen text-on-surface">
+        <div className="relative flex flex-col items-center text-center max-w-lg mx-auto w-full">
+          <div className="glow-effect"></div>
+          
+          <div
+            className="gift-box-anim mb-stack-lg relative cursor-pointer group"
+            onClick={triggerConfetti}
+          >
+            <div className="w-48 h-48 md:w-64 md:h-64 rounded-full bg-surface-container-lowest/80 backdrop-blur-md shadow-[0_20px_60px_rgba(255,77,148,0.2)] border-4 border-white flex items-center justify-center transition-transform duration-300 group-hover:scale-105 group-hover:shadow-[0_30px_80px_rgba(255,77,148,0.3)]">
+              <span
+                className="material-symbols-outlined text-primary-container"
+                style={{ fontSize: "120px", fontVariationSettings: "'FILL' 1" }}
+              >
+                featured_seasonal_and_gifts
+              </span>
+            </div>
+            
+            <span
+              className="material-symbols-outlined absolute -top-4 -right-4 text-secondary-container animate-bounce"
+              style={{ fontSize: "32px", fontVariationSettings: "'FILL' 1", animationDelay: "0.2s" }}
+            >
+              auto_awesome
+            </span>
+            <span
+              className="material-symbols-outlined absolute bottom-8 -left-8 text-tertiary-container animate-bounce"
+              style={{ fontSize: "24px", fontVariationSettings: "'FILL' 1", animationDelay: "0.5s" }}
+            >
+              favorite
+            </span>
+          </div>
 
-      {/* Content */}
-      <motion.div
-        className="relative z-10 flex flex-col items-center gap-8"
-        initial={{ opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, ease: "easeOut" }}
-      >
-        {/* Cake emoji icon */}
-        <motion.div
-          className="text-7xl sm:text-8xl"
-          animate={{ rotate: [0, -5, 5, -5, 0] }}
-          transition={{ duration: 2, repeat: Infinity, repeatDelay: 3 }}
-        >
-          🎂
-        </motion.div>
+          <h1 className="font-display-lg-mobile md:font-display-lg text-display-lg-mobile md:text-display-lg text-on-primary-fixed mb-stack-md tracking-tight font-bold">
+            Ada Sesuatu Menunggumu...
+          </h1>
+          <p className="font-body-lg text-body-lg text-on-surface-variant mb-stack-lg">
+            Kepo ya...
+          </p>
 
-        {/* Heading */}
-        <motion.h1
-          className="text-center text-4xl font-extrabold tracking-tight text-pink-700 sm:text-5xl md:text-6xl"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.7 }}
-        >
-          Selamat Ulang Tahun!
-        </motion.h1>
-
-        {/* Subtitle */}
-        <motion.p
-          className="max-w-md text-center text-lg text-pink-500/80 sm:text-xl"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5, duration: 0.7 }}
-        >
-          Ada kejutan spesial menunggumu 🎉
-        </motion.p>
-
-        {/* CTA Button */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.8, duration: 0.5, type: "spring", stiffness: 200 }}
-        >
           <Link href="/kue">
-            <motion.button
-              id="btn-lihat-kue"
-              className="cursor-pointer rounded-full bg-gradient-to-r from-pink-500 to-rose-500 px-10 py-4 text-lg font-bold text-white shadow-lg shadow-pink-300/50 transition-all hover:shadow-xl hover:shadow-pink-400/50"
-              whileHover={{ scale: 1.05, y: -2 }}
-              whileTap={{ scale: 0.97 }}
-            >
-              🎁 Buka Kue Ulang Tahun
-            </motion.button>
+            <button className="bg-gradient-to-r from-primary to-primary-container text-on-primary font-label-md text-label-md px-12 py-5 rounded-full shadow-[0_10px_30px_rgba(255,77,148,0.3)] hover:shadow-[0_15px_40px_rgba(255,77,148,0.4)] hover:scale-105 active:scale-95 transition-all duration-300 flex items-center gap-3">
+              <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>
+                redeem
+              </span>
+              Buka
+            </button>
           </Link>
-        </motion.div>
-
-        {/* Sparkle decorations */}
-        <motion.div
-          className="mt-4 flex gap-3 text-2xl"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 1.2, duration: 0.6 }}
-        >
-          {["✨", "🎈", "🎊", "🎈", "✨"].map((emoji, i) => (
-            <motion.span
-              key={i}
-              animate={{ y: [0, -8, 0] }}
-              transition={{
-                duration: 1.5,
-                repeat: Infinity,
-                delay: i * 0.2,
-                ease: "easeInOut",
-              }}
-            >
-              {emoji}
-            </motion.span>
-          ))}
-        </motion.div>
-      </motion.div>
-    </main>
+        </div>
+      </main>
+    </>
   );
 }
